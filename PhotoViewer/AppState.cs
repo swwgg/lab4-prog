@@ -2,12 +2,13 @@ using System.Text.Json;
 
 namespace PhotoViewer;
 
-// состояние приложения: список открытых фотографий и индекс активной фотографии
+// состояние приложения: хранит все открытые фотографии и индекс текущей выбранной фотографии
 public class AppState
 {
     public List<Photo> Photos { get; set; } = new List<Photo>();
     public int CurrentIndex { get; set; }
 
+    // возвращает активное фото или null, если список пуст; Math.Clamp страхует индекс от выхода за границы
     public Photo? GetCurrentPhoto()
     {
         if (Photos.Count == 0)
@@ -17,6 +18,7 @@ public class AppState
         return Photos[CurrentIndex];
     }
 
+    // закрывает активное фото и корректирует CurrentIndex, если удалили последний элемент списка
     public void CloseCurrentPhoto()
     {
         if (Photos.Count == 0)
@@ -31,21 +33,25 @@ public class AppState
             CurrentIndex = Photos.Count - 1;
     }
 
+    // сериализует всё состояние (список фото, их правки и историю) в JSON-строку с общими настройками
     public string ToJson()
     {
         return JsonSerializer.Serialize(this, Photo.JsonOptions);
     }
 
+    // восстанавливает AppState из JSON-строки; при null возвращает пустую сессию
     public static AppState FromJson(string json)
     {
         return JsonSerializer.Deserialize<AppState>(json) ?? new AppState();
     }
 
+    // записывает JSON состояния в файл на диске
     public void SaveToFile(string filePath)
     {
         File.WriteAllText(filePath, ToJson());
     }
 
+    // загружает состояние с диска; при первом запуске без файла возвращает пустой AppState
     public static AppState LoadFromFile(string filePath)
     {
         if (!File.Exists(filePath))

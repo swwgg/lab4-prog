@@ -1,11 +1,13 @@
 namespace PhotoViewer;
 
-// консольное приложение для работы с фотографиями по их путям
+// консольная оболочка приложения: связывает ввод пользователя с PhotoEditor и AppState
 internal static class Program
 {
     private static void Main(string[] args)
     {
+        // путь к файлу состояния берём из первого аргумента командной строки или используем state.json
         string statePath = args.Length > 0 ? args[0] : "state.json";
+        // загружаем сохранённую сессию при запуске программы
         var state = AppState.LoadFromFile(statePath);
 
         if (File.Exists(statePath))
@@ -13,6 +15,7 @@ internal static class Program
         else
             Console.WriteLine("Новое состояние приложения.");
 
+        // главный цикл меню работает, пока пользователь не выберет пункт 0 (выход)
         bool running = true;
         while (running)
         {
@@ -21,12 +24,14 @@ internal static class Program
             Console.Write("\nВыберите пункт: ");
             string? choice = Console.ReadLine()?.Trim();
 
+            // единый try/catch перехватывает все ошибки ввода и логики, чтобы программа не падала
             try
             {
                 switch (choice)
                 {
                     case "1":
                         Console.Write("Путь к файлу: ");
+                        // убираем пробелы и кавычки по краям (появляются при перетаскивании файла в терминал)
                         string path = (Console.ReadLine() ?? "").Trim().Trim('\'', '"');
                         state.Photos.Add(Photo.Open(path));
                         state.CurrentIndex = state.Photos.Count - 1;
@@ -41,6 +46,7 @@ internal static class Program
                     case "4":
                         var photoToRotate = RequirePhoto(state);
                         Console.Write("1 - Вправо (по часовой), 2 - Влево (против часовой): ");
+                        // "2" означает поворот влево, любой другой ввод — вправо (по часовой стрелке)
                         bool clockwise = Console.ReadLine()?.Trim() != "2";
                         PhotoEditor.Rotate(photoToRotate, clockwise);
                         break;
@@ -68,10 +74,12 @@ internal static class Program
                         Console.WriteLine("Текущее фото закрыто.");
                         break;
                     case "11":
+                        // ручное сохранение без выхода из программы
                         state.SaveToFile(statePath);
                         Console.WriteLine($"Сохранено в '{statePath}'.");
                         break;
                     case "0":
+                        // сохранение состояния и завершение главного цикла
                         state.SaveToFile(statePath);
                         Console.WriteLine($"Сохранено в '{statePath}'. Выход.");
                         running = false;
@@ -88,6 +96,7 @@ internal static class Program
         }
     }
 
+    // выводит сводку по активному фото (CurrentIndex + 1, чтобы нумерация для пользователя шла с 1)
     private static void PrintCurrentPhoto(AppState state)
     {
         Console.WriteLine("\n=====================================");
@@ -107,6 +116,7 @@ internal static class Program
             Console.WriteLine($"  - {change}");
     }
 
+    // печатает доступные пункты консольного меню
     private static void PrintMenu()
     {
         Console.WriteLine("=====================================");
@@ -118,6 +128,7 @@ internal static class Program
         Console.WriteLine("11. Сохранить состояние   0. Выход с сохранением");
     }
 
+    // возвращает активное фото или бросает исключение (убирает повтор проверок на null в switch)
     private static Photo RequirePhoto(AppState state)
     {
         var photo = state.GetCurrentPhoto();
@@ -126,6 +137,7 @@ internal static class Program
         return photo;
     }
 
+    // показывает список фото с 1 и переводит выбранный номер в индекс массива (- 1)
     private static void SwitchPhoto(AppState state)
     {
         if (state.Photos.Count == 0)
@@ -140,6 +152,7 @@ internal static class Program
         state.CurrentIndex = index;
     }
 
+    // подменю выбора одного из четырёх фильтров PhotoEditor
     private static void ApplyFilter(Photo photo)
     {
         Console.Write("1 - Яркость, 2 - Сдвиг RGB, 3 - Инверсия, 4 - Ч/Б: ");
@@ -160,6 +173,7 @@ internal static class Program
         }
     }
 
+    // собирает параметры холста и список фото с координатами вставки для коллажа
     private static void CreateCollage(AppState state)
     {
         if (state.Photos.Count == 0)
@@ -184,12 +198,14 @@ internal static class Program
         state.CurrentIndex = state.Photos.Count - 1;
     }
 
+    // читает целое число с консоли (ошибку ввода обработает catch в Main)
     private static int ReadInt(string prompt)
     {
         Console.Write(prompt);
         return int.Parse(Console.ReadLine() ?? "0");
     }
 
+    // читает три числа цвета R G B; RemoveEmptyEntries игнорирует лишние пробелы
     private static Pixel ReadColor(string prompt)
     {
         Console.Write(prompt);

@@ -1,7 +1,9 @@
 namespace PhotoViewer.Tests;
 
+// модульные тесты на фреймворке xUnit; атрибут [Fact] помечает отдельный тестовый метод
 public class PhotoViewerTests
 {
+    // проверяет создание фото, хранение пути/размеров, фон и ошибки на неверном или отсутствующем файле
     [Fact]
     public void CreatePhoto_StoresFilePathAndDimensions()
     {
@@ -18,6 +20,7 @@ public class PhotoViewerTests
         Assert.Throws<FileNotFoundException>(() => Photo.Open("missing_photo.jpg"));
     }
 
+    // проверяет изменение цвета пикселя, запись в Changes и исключение при выходе за границы
     [Fact]
     public void SetPixel_ChangesTargetPixelAndLogsChange()
     {
@@ -32,6 +35,7 @@ public class PhotoViewerTests
         Assert.Throws<ArgumentOutOfRangeException>(() => PhotoEditor.SetPixel(photo, 100, 0, red));
     }
 
+    // проверяет добавление надписи и ошибки при пустом тексте или неверных координатах
     [Fact]
     public void AddText_AddsLabelAndValidatesArguments()
     {
@@ -48,6 +52,7 @@ public class PhotoViewerTests
         Assert.Throws<ArgumentOutOfRangeException>(() => PhotoEditor.AddText(photo, "Текст", 300, 0, Pixel.White));
     }
 
+    // проверяет обрезку: сдвиг внутренних пикселей/надписей и отсечение точек снаружи области
     [Fact]
     public void Crop_ExtractsSubRegionAndShiftsLabelsAndPixels()
     {
@@ -71,6 +76,7 @@ public class PhotoViewerTests
         Assert.Equal(1, cropped.Labels[0].Y);
     }
 
+    // проверяет поворот на 90° вправо и обратно влево на прямоугольном фото 3x2
     [Fact]
     public void Rotate_RotatesPixelsAndLabelsRightAndLeft()
     {
@@ -97,6 +103,7 @@ public class PhotoViewerTests
         Assert.Equal(new Pixel(0, 255, 0), photo[2, 1]);
     }
 
+    // проверяет сборку коллажа из нескольких фото, сохранение CollageItems и сдвиг координат
     [Fact]
     public void CreateCollage_ComposesMultiplePhotosAndTracksItems()
     {
@@ -123,6 +130,7 @@ public class PhotoViewerTests
         Assert.Equal(60, collage.Labels[0].Y);
     }
 
+    // проверяет все 4 фильтра (яркость с обрезкой до 255, сдвиг RGB, инверсия, Ч/Б) и лог Changes
     [Fact]
     public void Filters_ModifyColorsAndLogChanges()
     {
@@ -145,9 +153,11 @@ public class PhotoViewerTests
         Assert.Equal(5, photo.Changes.Count);
     }
 
+    // проверяет сохранение всей сессии AppState в JSON-файл и полное восстановление с диска
     [Fact]
     public void SerializationAndAppState_PersistsAndRestoresFullState()
     {
+        // уникальный временный файл в системной папке temp, чтобы не трогать рабочий state.json
         string tempFile = Path.Combine(Path.GetTempPath(), $"photoviewer_test_{Guid.NewGuid()}.json");
         try
         {
@@ -177,11 +187,13 @@ public class PhotoViewerTests
         }
         finally
         {
+            // удаляем временный файл в любом случае, даже если тест завершится с ошибкой
             if (File.Exists(tempFile))
                 File.Delete(tempFile);
         }
     }
 
+    // проверяет закрытие текущего фото, сдвиг CurrentIndex и ошибку при пустом списке
     [Fact]
     public void CloseCurrentPhoto_RemovesPhotoAndUpdatesIndex()
     {
@@ -203,6 +215,7 @@ public class PhotoViewerTests
         Assert.Throws<InvalidOperationException>(() => state.CloseCurrentPhoto());
     }
 
+    // проверяет пошаговый откат операций в обратном порядке и исключение при пустой истории Undo
     [Fact]
     public void Undo_RevertsLastOperationsStepByStep()
     {

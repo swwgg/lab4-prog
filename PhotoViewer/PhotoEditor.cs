@@ -1,9 +1,9 @@
 namespace PhotoViewer;
 
-// сервис обработки фотографий (не зависит от консоли)
+// статический сервис обработки фото: не хранит своего состояния и не зависит от консоли
 public static class PhotoEditor
 {
-    // меняет цвет отдельного пикселя
+    // меняет цвет отдельного пикселя; проверка идёт до SaveStateForUndo(), чтобы ошибка не засоряла историю
     public static void SetPixel(Photo photo, int x, int y, Pixel color)
     {
         photo.EnsureInBounds(x, y);
@@ -12,7 +12,7 @@ public static class PhotoEditor
         photo.Changes.Add($"Изменён пиксель ({x}, {y}) -> {color}");
     }
 
-    // добавляет текстовую надпись
+    // добавляет текстовую надпись после проверки непустого текста и границ координат
     public static void AddText(Photo photo, string text, int x, int y, Pixel color)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -24,9 +24,10 @@ public static class PhotoEditor
         photo.Changes.Add($"Добавлена надпись \"{text}\" в ({x}, {y}), цвет {color}");
     }
 
-    // обрезает фотографию по прямоугольной области
+    // обрезает фотографию по прямоугольной области (x, y, width, height)
     public static Photo Crop(Photo photo, int x, int y, int width, int height)
     {
+        // проверяем положительность размеров и то, что вырезка не выходит за пределы фото
         if (width <= 0 || height <= 0)
             throw new ArgumentOutOfRangeException(nameof(width), "Ширина и высота должны быть положительными.");
         if (x < 0 || y < 0 || x + width > photo.Width || y + height > photo.Height)
@@ -36,6 +37,7 @@ public static class PhotoEditor
         photo.Width = width;
         photo.Height = height;
 
+        // сдвигаем пиксели на -x и -y; точки, не попавшие в новый прямоугольник, отбрасываем через IsInBounds
         var newPixels = new List<PixelPoint>();
         foreach (var p in photo.ModifiedPixels)
         {
@@ -46,6 +48,7 @@ public static class PhotoEditor
         }
         photo.ModifiedPixels = newPixels;
 
+        // так же пересчитываем координаты надписей и удаляем те, что остались снаружи
         var newLabels = new List<TextLabel>();
         foreach (var l in photo.Labels)
         {
@@ -60,16 +63,18 @@ public static class PhotoEditor
         return photo;
     }
 
-    // поворачивает фотографию на 90 градусов (вправо по часовой или влево против часовой)
+    // поворачивает фотографию на 90 градусов (по умолчанию clockwise = true — вправо по часовой стрелке)
     public static Photo Rotate(Photo photo, bool clockwise = true)
     {
         photo.SaveStateForUndo();
 
+        // при повороте ширина и высота меняются местами; старые размеры запоминаем для формулы
         int oldWidth = photo.Width;
         int oldHeight = photo.Height;
         photo.Width = oldHeight;
         photo.Height = oldWidth;
 
+        // формулы поворота: вправо (H - 1 - Y, X), влево (Y, W - 1 - X); сначала считаем во временные переменные
         foreach (var p in photo.ModifiedPixels)
         {
             int newX = clockwise ? oldHeight - 1 - p.Y : p.Y;
@@ -78,6 +83,7 @@ public static class PhotoEditor
             p.Y = newY;
         }
 
+        // по тем же формулам пересчитываем координаты надписей
         foreach (var l in photo.Labels)
         {
             int newX = clockwise ? oldHeight - 1 - l.Y : l.Y;
@@ -90,7 +96,7 @@ public static class PhotoEditor
         return photo;
     }
 
-    // создаёт коллаж из нескольких фотографий на общем холсте
+    // создаёт коллаж из списка кортежей (какое фото и в какую точку (X, Y) на холсте вставить)
     public static Photo CreateCollage(
         string outputFilePath,
         int canvasWidth,
@@ -106,6 +112,7 @@ public static class PhotoEditor
             int offsetX = item.X;
             int offsetY = item.Y;
 
+            // сохраняем метаданные о вставленном фото и переносим его пиксели и надписи со сдвигом
             canvas.CollageItems.Add(new CollageItem(part.FilePath, offsetX, offsetY, part.Width, part.Height));
 
             foreach (var pt in part.ModifiedPixels)
@@ -129,7 +136,7 @@ public static class PhotoEditor
         return canvas;
     }
 
-    // фильтр осветления / затемнения
+    // фильтр яркости: вызывает AdjustColors с logChange: false, чтобы сделать 1 снимок в History и 1 запись в лог
     public static void AdjustBrightness(Photo photo, int delta)
     {
         AdjustColors(photo, delta, delta, delta, logChange: false);
@@ -137,7 +144,7 @@ public static class PhotoEditor
         photo.Changes.Add(text);
     }
 
-    // фильтр изменения каналов RGB
+    // фильтр сдвига каналов RGB: меняет и фон BaseColor, и все точки из ModifiedPixels (FromRgb зажимает 0..255)
     public static void AdjustColors(Photo photo, int rDelta, int gDelta, int bDelta, bool logChange = true)
     {
         photo.SaveStateForUndo();
@@ -150,7 +157,7 @@ public static class PhotoEditor
             photo.Changes.Add($"Фильтр изменения цветов (dR={rDelta}, dG={gDelta}, dB={bDelta})");
     }
 
-    // фильтр инверсии цветов
+    // фильтр негатива: инвертирует и фон BaseColor, и все изменённые пиксели
     public static void InvertColors(Photo photo)
     {
         photo.SaveStateForUndo();
@@ -162,12 +169,13 @@ public static class PhotoEditor
         photo.Changes.Add("Фильтр: Инверсия цветов");
     }
 
+    // вычисляет инверсию одного цвета (вычитает каждый канал из 255)
     private static Pixel InvertPixel(Pixel p)
     {
         return new Pixel((byte)(255 - p.R), (byte)(255 - p.G), (byte)(255 - p.B));
     }
 
-    // фильтр оттенков серого
+    // фильтр перевода в оттенки серого
     public static void ApplyGrayscale(Photo photo)
     {
         photo.SaveStateForUndo();
@@ -179,13 +187,14 @@ public static class PhotoEditor
         photo.Changes.Add("Фильтр: Оттенки серого");
     }
 
+    // считает серую яркость по формуле восприятия глаза (30% R, 59% G, 11% B) и ставит её во все каналы
     private static Pixel ToGray(Pixel p)
     {
         byte gray = (byte)Math.Clamp((p.R * 30 + p.G * 59 + p.B * 11) / 100, 0, 255);
         return new Pixel(gray, gray, gray);
     }
 
-    // откатывает последнее изменение фотографии
+    // откатывает последнее изменение по принципу стека (LIFO): забирает последний снимок и восстанавливает поля
     public static void Undo(Photo photo)
     {
         if (photo.History.Count == 0)
