@@ -1,0 +1,151 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PhotoViewer.Gui.MainWindow"
+        Title="Просмотр фотографий"
+        Width="960"
+        Height="640"
+        MinWidth="760"
+        MinHeight="520"
+        Background="#FAFAFA">
+
+  <DockPanel LastChildFill="True">
+    <Border DockPanel.Dock="Top" Padding="12,8" Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
+        <Button Grid.Column="0" Name="OpenButton" Classes="primary" Content="Открыть" Margin="0,0,8,0" Click="OnOpenClick" />
+        <Button Grid.Column="1" Name="ExportButton" Content="Сохранить файл" Margin="0,0,12,0" Click="OnExportClick" />
+        <ComboBox Grid.Column="2" Name="PhotosComboBox" HorizontalAlignment="Stretch" MaxWidth="360" PlaceholderText="Нет открытых фото" SelectionChanged="OnPhotoSelectionChanged" />
+        <Button Grid.Column="3" Name="UndoButton" Content="Отменить" Margin="12,0,8,0" Click="OnUndoClick" />
+        <Button Grid.Column="4" Name="SaveSessionButton" Content="Сохранить сессию" Margin="0,0,8,0" Click="OnSaveSessionClick" />
+        <Button Grid.Column="5" Name="ClosePhotoButton" Content="Закрыть" Click="OnClosePhotoClick" />
+      </Grid>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Padding="12,4" Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="0,1,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Border Name="SampleColorDot" Width="12" Height="12" CornerRadius="3" BorderBrush="#D4D4D4" BorderThickness="1" VerticalAlignment="Center" IsVisible="false" />
+        <TextBlock Name="StatusTextBlock" Text="Готово" FontSize="12" Foreground="#525252" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Right" Width="288" Padding="12" Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1,0,0,0">
+      <Grid RowDefinitions="*,Auto,140">
+        <TabControl Grid.Row="0" Padding="0,4,0,0">
+          <TabItem Header="Кадр">
+            <StackPanel Spacing="8" Margin="0,8,0,0">
+              <TextBlock Text="Поворот" FontSize="13" FontWeight="Medium" Foreground="#171717" />
+              <Grid ColumnDefinitions="*,8,*">
+                <Button Grid.Column="0" Content="Влево 90°" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnRotateLeftClick" />
+                <Button Grid.Column="2" Content="Вправо 90°" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnRotateRightClick" />
+              </Grid>
+
+              <TextBlock Text="Обрезка" FontSize="13" FontWeight="Medium" Foreground="#171717" Margin="0,8,0,0" />
+              <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="X" FontSize="13" Foreground="#525252" VerticalAlignment="Center" Margin="0,0,0,8" />
+                <TextBox Grid.Row="0" Grid.Column="1" Name="CropXBox" Text="0" Margin="0,0,0,8" />
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Y" FontSize="13" Foreground="#525252" VerticalAlignment="Center" Margin="0,0,0,8" />
+                <TextBox Grid.Row="1" Grid.Column="1" Name="CropYBox" Text="0" Margin="0,0,0,8" />
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Ширина" FontSize="13" Foreground="#525252" VerticalAlignment="Center" Margin="0,0,0,8" />
+                <TextBox Grid.Row="2" Grid.Column="1" Name="CropWidthBox" Text="100" Margin="0,0,0,8" />
+
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Высота" FontSize="13" Foreground="#525252" VerticalAlignment="Center" />
+                <TextBox Grid.Row="3" Grid.Column="1" Name="CropHeightBox" Text="100" />
+              </Grid>
+              <Button Content="Обрезать" Margin="0,4,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnCropClick" />
+            </StackPanel>
+          </TabItem>
+
+          <TabItem Header="Цвет">
+            <StackPanel Spacing="8" Margin="0,8,0,0">
+              <Grid ColumnDefinitions="*,8,*">
+                <Button Grid.Column="0" Content="Ч/Б" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnGrayscaleClick" />
+                <Button Grid.Column="2" Content="Инверсия" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnInvertClick" />
+              </Grid>
+
+              <TextBlock Text="Яркость" FontSize="13" FontWeight="Medium" Foreground="#171717" Margin="0,8,0,0" />
+              <Grid ColumnDefinitions="64,*,8,Auto">
+                <TextBlock Grid.Column="0" Text="Сдвиг" FontSize="13" Foreground="#525252" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Name="BrightnessBox" Text="20" />
+                <Button Grid.Column="3" Content="Применить" Click="OnApplyBrightnessClick" />
+              </Grid>
+
+              <TextBlock Text="Каналы RGB" FontSize="13" FontWeight="Medium" Foreground="#171717" Margin="0,8,0,0" />
+              <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="dR" FontSize="13" Foreground="#525252" VerticalAlignment="Center" Margin="0,0,0,8" />
+                <TextBox Grid.Row="0" Grid.Column="1" Name="DeltaRBox" Text="0" Margin="0,0,0,8" />
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="dG" FontSize="13" Foreground="#525252" VerticalAlignment="Center" Margin="0,0,0,8" />
+                <TextBox Grid.Row="1" Grid.Column="1" Name="DeltaGBox" Text="0" Margin="0,0,0,8" />
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="dB" FontSize="13" Foreground="#525252" VerticalAlignment="Center" />
+                <TextBox Grid.Row="2" Grid.Column="1" Name="DeltaBBox" Text="0" />
+              </Grid>
+              <Button Content="Сдвинуть каналы" Margin="0,4,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnAdjustColorsClick" />
+            </StackPanel>
+          </TabItem>
+
+          <TabItem Header="Метки">
+            <StackPanel Spacing="8" Margin="0,8,0,0">
+              <TextBlock Text="Нажмите на фото для выбора точки" FontSize="12" Foreground="#737373" />
+              <Grid ColumnDefinitions="20,*,12,20,*">
+                <TextBlock Grid.Column="0" Text="X" FontSize="13" Foreground="#525252" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Name="PointXBox" Text="0" />
+                <TextBlock Grid.Column="3" Text="Y" FontSize="13" Foreground="#525252" VerticalAlignment="Center" />
+                <TextBox Grid.Column="4" Name="PointYBox" Text="0" />
+              </Grid>
+
+              <Grid ColumnDefinitions="16,*,8,16,*,8,16,*">
+                <TextBlock Grid.Column="0" Text="R" FontSize="13" Foreground="#525252" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Name="ColorRBox" Text="0" />
+                <TextBlock Grid.Column="3" Text="G" FontSize="13" Foreground="#525252" VerticalAlignment="Center" />
+                <TextBox Grid.Column="4" Name="ColorGBox" Text="0" />
+                <TextBlock Grid.Column="6" Text="B" FontSize="13" Foreground="#525252" VerticalAlignment="Center" />
+                <TextBox Grid.Column="7" Name="ColorBBox" Text="0" />
+              </Grid>
+
+              <Button Content="Изменить пиксель" Margin="0,4,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnSetPixelClick" />
+              <TextBox Name="LabelTextBox" Watermark="Текст надписи" Margin="0,4,0,0" />
+              <Button Content="Добавить надпись" Margin="0,4,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnAddTextClick" />
+            </StackPanel>
+          </TabItem>
+
+          <TabItem Header="Коллаж">
+            <StackPanel Spacing="8" Margin="0,8,0,0">
+              <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Ширина" FontSize="13" Foreground="#525252" VerticalAlignment="Center" Margin="0,0,0,8" />
+                <TextBox Grid.Row="0" Grid.Column="1" Name="CollageWidthBox" Text="800" Margin="0,0,0,8" />
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Высота" FontSize="13" Foreground="#525252" VerticalAlignment="Center" />
+                <TextBox Grid.Row="1" Grid.Column="1" Name="CollageHeightBox" Text="600" />
+              </Grid>
+
+              <ScrollViewer MaxHeight="148" VerticalScrollBarVisibility="Auto">
+                <StackPanel Name="CollageItemsPanel" Spacing="4" />
+              </ScrollViewer>
+
+              <Button Name="CollageButton" Content="Собрать коллаж" Margin="0,4,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnCreateCollageClick" />
+            </StackPanel>
+          </TabItem>
+        </TabControl>
+
+        <TextBlock Grid.Row="1" Text="История операций" FontSize="12" FontWeight="Medium" Foreground="#525252" Margin="0,12,0,4" />
+        <ListBox Grid.Row="2" Name="ChangesListBox" FontSize="12" />
+      </Grid>
+    </Border>
+
+    <Grid Background="#F4F4F5">
+      <Image Name="PreviewImage"
+             Stretch="Uniform"
+             Margin="16"
+             PointerPressed="OnPreviewPointerPressed" />
+      <TextBlock Name="EmptyHintTextBlock"
+                 Text="Откройте изображение для начала работы"
+                 Foreground="#737373"
+                 FontSize="14"
+                 HorizontalAlignment="Center"
+                 VerticalAlignment="Center"
+                 IsHitTestVisible="False" />
+    </Grid>
+  </DockPanel>
+</Window>
