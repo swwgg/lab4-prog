@@ -1,5 +1,4 @@
 <Solution>
   <Project Path="PhotoViewer/PhotoViewer.csproj" />
-  <Project Path="PhotoViewer.Cli/PhotoViewer.Cli.csproj" />
   <Project Path="PhotoViewer.Gui/PhotoViewer.Gui.csproj" />
 </Solution>
