@@ -21,4 +21,12 @@
     <ProjectReference Include="..\PhotoViewer\PhotoViewer.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Samples\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+  </ItemGroup>
+
 </Project>

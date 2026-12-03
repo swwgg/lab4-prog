@@ -30,7 +30,10 @@ public partial class MainWindow : Window
     public MainWindow(string statePath)
     {
         _statePath = statePath;
+        bool stateExisted = File.Exists(_statePath);
         _state = AppState.LoadFromFile(_statePath);
+        if (!stateExisted && _state.Photos.Count == 0)
+            TryLoadInitialSample();
 
         InitializeComponent();
 
@@ -49,9 +52,33 @@ public partial class MainWindow : Window
             _currentSkBitmap?.Dispose();
         };
 
-        RefreshView(File.Exists(_statePath)
+        string startStatus = stateExisted
             ? $"Загружено состояние из '{_statePath}' (фото: {_state.Photos.Count})"
-            : "Новое состояние приложения");
+            : _state.Photos.Count > 0
+                ? "Открыто тестовое изображение mountain_lake.jpg"
+                : "Новое состояние приложения";
+
+        RefreshView(startStatus);
+    }
+
+    private void TryLoadInitialSample()
+    {
+        string[] candidates =
+        {
+            Path.Combine(AppContext.BaseDirectory, "Samples", "mountain_lake.jpg"),
+            Path.Combine("Samples", "mountain_lake.jpg"),
+            Path.Combine("PhotoViewer.Gui", "Samples", "mountain_lake.jpg")
+        };
+
+        foreach (string path in candidates)
+        {
+            if (!File.Exists(path))
+                continue;
+
+            _state.Photos.Add(PhotoRasterService.OpenRealPhoto(Path.GetFullPath(path)));
+            _state.CurrentIndex = 0;
+            return;
+        }
     }
 
     private void RefreshView(string? statusMessage = null, bool isError = false)
