@@ -22,11 +22,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="Samples\**\*.*">
+    <Content Include="тестовые_фото\**\*.*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(PublishTrimmed)' == 'true'">
+    <TrimmerRootAssembly Include="PhotoViewer" />
+    <TrimmerRootAssembly Include="PhotoViewer.Gui" />
   </ItemGroup>
 
 </Project>

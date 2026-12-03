@@ -18,4 +18,5 @@ state.json
 .local/
 Library/
 *.docx
+*.zip
 .avalonia-build-tasks/

@@ -65,9 +65,9 @@ public partial class MainWindow : Window
     {
         string[] candidates =
         {
-            Path.Combine(AppContext.BaseDirectory, "Samples", "mountain_lake.jpg"),
-            Path.Combine("Samples", "mountain_lake.jpg"),
-            Path.Combine("PhotoViewer.Gui", "Samples", "mountain_lake.jpg")
+            Path.Combine(AppContext.BaseDirectory, "тестовые_фото", "mountain_lake.jpg"),
+            Path.Combine("тестовые_фото", "mountain_lake.jpg"),
+            Path.Combine("PhotoViewer.Gui", "тестовые_фото", "mountain_lake.jpg")
         };
 
         foreach (string path in candidates)
